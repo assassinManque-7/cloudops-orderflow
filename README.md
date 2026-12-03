@@ -54,3 +54,25 @@ curl localhost:8080/api/notifications/notifications
 ## CI/CD (GitHub Actions)
 `.github/workflows/ci.yml`: unit tests (matrix per service) → compose-based integration
 smoke test → build & push images to GHCR on `main`.
+
+## Cloud infrastructure (Terraform, AWS `ap-southeast-2`)
+`infra/terraform` provisions: VPC (2 public + 2 private subnets, IGW, S3/DynamoDB gateway
+endpoints, NACL), EC2 web server (nginx, IMDSv2, encrypted EBS, SSM instead of SSH), S3 receipts
+bucket (encryption, versioning, TLS-only policy, lifecycle → IA → Glacier IR → expire),
+DynamoDB orders table, HTTP API Gateway → order-api Lambda, S3-triggered receipt-processor
+Lambda (ETA model from `ml/train.py`), least-privilege IAM roles + permission boundary,
+MFA-gated read-only auditor role, SNS notifications/alerts, CloudWatch alarms + dashboard, AWS Budget.
+
+Run from **AWS CloudShell** (already authenticated):
+```bash
+git clone https://github.com/<you>/cloudops-orderflow.git && cd cloudops-orderflow
+bash scripts/cloudshell-setup.sh && source ~/.bashrc
+cd infra/terraform
+cp terraform.tfvars.example terraform.tfvars   # set alert_email
+terraform init
+terraform plan -out tfplan
+terraform apply tfplan
+terraform output smoke_test                   # run the printed curl commands
+# when done (after screenshots):
+terraform destroy
+```

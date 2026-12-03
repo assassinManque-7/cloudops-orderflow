@@ -1,0 +1,15 @@
+{
+  "version": "eta-linreg-v1",
+  "intercept": 17.6434,
+  "coef": [
+    2.5185,
+    0.01,
+    9.3525
+  ],
+  "features": [
+    "item_count",
+    "order_total_rs",
+    "is_peak_hour"
+  ],
+  "test_mae_minutes": 3.27
+}

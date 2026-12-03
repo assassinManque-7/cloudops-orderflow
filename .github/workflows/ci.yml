@@ -55,3 +55,26 @@ jobs:
           curl -sf localhost:8002/notifications | grep -q '"customer":"ci"'
       - if: always()
         run: docker compose logs && docker compose down
+
+  lambda-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pytest
+      - run: python -m pytest -q infra/lambda/tests
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff
+        continue-on-error: true
+      - run: terraform init -backend=false
+      - run: terraform validate

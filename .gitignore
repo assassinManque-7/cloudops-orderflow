@@ -6,3 +6,5 @@ __pycache__/
 *.tfvars
 lambda.zip
 .venv/
+infra/terraform/build/
+.terraform.lock.hcl.bak

@@ -1,0 +1,3 @@
+alert_email = "you@example.com"
+# region must match your AWS project's Region
+region = "ap-southeast-2"

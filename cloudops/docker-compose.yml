@@ -1,0 +1,10 @@
+services:
+  orders:
+    build: ./services/orders
+    ports: ["8001:8000"]
+    environment:
+      NOTIFY_URL: http://notifications:8000/notify
+    depends_on: [notifications]
+  notifications:
+    build: ./services/notifications
+    ports: ["8002:8000"]

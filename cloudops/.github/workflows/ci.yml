@@ -1,0 +1,57 @@
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: {service: [orders, notifications]}
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  build-push:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: write}
+    strategy:
+      matrix: {service: [orders, notifications]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: services/${{ matrix.service }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/cloudops-${{ matrix.service }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/cloudops-${{ matrix.service }}:latest
+
+  integration:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - name: Smoke test order -> notification flow
+        run: |
+          for i in $(seq 1 20); do curl -sf localhost:8001/health && break; sleep 2; done
+          curl -sf -X POST localhost:8001/orders -H 'content-type: application/json' \
+            -d '{"customer":"ci","items":["dosa"],"total":99}' | tee /tmp/o.json
+          grep -q '"notified":true' /tmp/o.json
+          curl -sf localhost:8002/notifications | grep -q '"customer":"ci"'
+      - if: always()
+        run: docker compose logs && docker compose down

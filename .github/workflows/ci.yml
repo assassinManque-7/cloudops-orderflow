@@ -32,13 +32,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Lowercase owner for image names
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> $GITHUB_ENV
       - uses: docker/build-push-action@v6
         with:
           context: services/${{ matrix.service }}
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/cloudops-${{ matrix.service }}:${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/cloudops-${{ matrix.service }}:latest
+            ghcr.io/${{ env.OWNER }}/cloudops-${{ matrix.service }}:${{ github.sha }}
+            ghcr.io/${{ env.OWNER }}/cloudops-${{ matrix.service }}:latest
 
   integration:
     needs: test
